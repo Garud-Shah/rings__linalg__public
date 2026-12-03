@@ -1,28 +1,4 @@
 #include "rings_linalg/linalg/linear_algebra.hpp"
-// HUMAN-WRITTEN FILE. Not FULLY or MOSTLY AI-generated: this is the
-// original human design of matrix/vec/Gaussian_Solve, with a small set of
-// AI-assisted bugfixes applied on 2026-08-21 by agent Sonnet-numerics-2.
-// Summary of changes:
-//  1. matrix::operator+(): the dimension check used `&&` instead of `||`,
-//     so it only threw when BOTH row count and column count mismatched.
-//     A matrix with the right column count but wrong row count (or vice
-//     versa) passed the check and then read/wrote out of bounds. Now `||`.
-//  2. matrix::det(): completely broken, now rewritten.
-//     - It built a throwaway `inverse` matrix from an empty `pre_inverse`
-//       vector (leftover copy-paste from invert()), which fails the
-//       rows*cols size check in the constructor and throws on every call
-//       before any determinant math runs. That dead matrix and its unused
-//       add_scaled_row_to_row() calls are removed.
-//     - It accumulated `sf` (1 / pivot) into the running product instead
-//       of the pivot itself, so the result was the reciprocal of the
-//       determinant, not the determinant.
-//     - Row swaps (taken when the pivot column is zero) never flipped the
-//       sign of the accumulator, so any matrix needing a swap got the
-//       wrong sign.
-//     - A singular matrix (a zero column with no row below to swap in)
-//       left rows unprocessed but still returned the product of whatever
-//       pivots were found instead of 0. Now returns frac(0) whenever not
-//       every row was reduced to a pivot.
 using namespace std;
 frac matrix::readout(int row, int col){
     if (!in_bounds(row, rows)){
@@ -32,13 +8,6 @@ frac matrix::readout(int row, int col){
         throw("E: Cannot read out-of-bounds member of matrix.\n");
     }
     int index = row * cols + col;
-    /* 
-        Indexing sequence:
-            cl\/
-        0 rw -> 0   1   2   3
-        1 rw -> 4   5   6   7
-        2 rw -> 8   9   10  11
-    */
     return vec_set[index];
 }
 vec matrix::get_row(int row){
@@ -318,7 +287,7 @@ frac matrix::det(){
             for (int i=(row_to_process+1); i<N; i++){
                 if (M.get_elem(i, col_to_process) != frac(0)){
                     M.swap_rows(i, row_to_process);
-                    determinant = determinant * frac(-1); // row swap flips the sign of det
+                    determinant = determinant * frac(-1);
                     need_to_advance = false;
                     break;
                 }
@@ -329,7 +298,7 @@ frac matrix::det(){
         } else { // Pivoting time!
             frac pivot = M.get_elem(row_to_process, col_to_process);
             frac sf = frac(1)/pivot;
-            determinant = determinant * pivot; // accumulate the pivot itself, not its reciprocal
+            determinant = determinant * pivot;
             M.scale_row(row_to_process, sf);
             for (int i=0; i<N; i++){
                 if (i == row_to_process){
@@ -342,7 +311,6 @@ frac matrix::det(){
         }
     }
     if (row_to_process < N){
-        // Not every row found a pivot: the matrix is singular.
         return frac(0);
     }
     return determinant;

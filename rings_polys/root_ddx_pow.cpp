@@ -93,13 +93,6 @@ frac estimated_root_number(LaurentPolynomial P, GaussianFraction point, int N=10
 frac estimated_root_number(LaurentPolynomial P, GaussianFraction point, int N){
     return estimated_root_number(P, point, N, frac(1, 10000));
 }
-// CHANGE (AI, Claude, 2026-09-07): two-parameter entry point with a wider default
-// contour radius (1/100). At the old 1/10000 radius, P(z)=z^3 is ~1e-12 on the
-// contour, which hits the frac/int64 precision floor, so P'/P loses digits and
-// root/count/cubic_triple read 3.56 instead of 3. At radius 1/100 the argument-
-// principle sum is exact across the whole root/count suite (verified: z->1, z^2->2,
-// z^3->3, the z^2-c and sqrt2 cases unchanged). Degree-scaling the radius
-// (10^{-4/deg}) was rejected -- it introduces other error sources.
 frac estimated_root_number(LaurentPolynomial P, GaussianFraction point){
     return estimated_root_number(P, point, 100, frac(1, 100));
 }
